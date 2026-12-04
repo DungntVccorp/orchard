@@ -1,0 +1,6 @@
+#!/sbin/openrc-run
+description="Keep the battery between 40% and 80% with the USB current request (MaxPower)"
+command="/usr/local/sbin/chargectl"
+command_background=true
+pidfile="/run/chargectl.pid"
+depend() { after orchard-usb; }

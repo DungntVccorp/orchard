@@ -1,0 +1,10 @@
+#!/bin/sh
+# powerkey: each press of the Power button toggles the screen (display on/off)
+b=$(ls -d /sys/class/backlight/* | head -1)
+exec 3< /dev/input/event0
+while :; do
+  set -- $(dd bs=24 count=1 <&3 2>/dev/null | od -An -tx1)
+  [ $# -eq 24 ] || continue
+  [ "${17}${18}${19}${20}${21}" = "0100740001" ] || continue
+  if [ "$(cat $b/bl_power)" = 0 ] && [ "$(cat $b/brightness)" != 0 ]; then /usr/local/bin/display off; else /usr/local/bin/display on; fi
+done

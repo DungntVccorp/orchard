@@ -1,0 +1,14 @@
+#!/bin/sh
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# wifi SSID: save a WPA2 network (asks for its password) and (re)start the wifi service.
+# wifi: show the state. Config: /etc/wpa_supplicant/wpa_supplicant.conf (root only).
+C=/etc/wpa_supplicant/wpa_supplicant.conf
+if [ $# -eq 0 ]; then
+    ip -4 addr show wlan0 2>/dev/null | grep -o "inet [0-9./]*"; iw dev wlan0 link 2>/dev/null | grep -E 'SSID|signal|bitrate'
+    iw dev wlan0 get power_save 2>/dev/null; exit 0
+fi
+[ "$(id -u)" = 0 ] || exec doas "$0" "$@"
+printf 'Password for %s: ' "$1"; stty -echo; read -r p; stty echo; echo
+mkdir -p /etc/wpa_supplicant; umask 077
+wpa_passphrase "$1" "$p" | grep -v '#psk=' > $C || exit 1
+rc-service wifi restart

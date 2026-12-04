@@ -1,0 +1,21 @@
+#!/bin/sh
+# chargectl: keep the battery between LOW and HIGH percent while the iPhone stays on USB (the host).
+# Stops charging by asking the host for only CUT mA (the gadget's MaxPower): the charger then takes
+# at most that, which is less than the phone uses, so the battery runs down slowly. The USB network
+# drops for about a second at each switch. Runs as the chargectl service. Log: /var/log/chargectl.log
+HIGH=80 LOW=40 CUT=100 FULL=500 EVERY=300
+G=/sys/kernel/config/usb_gadget/orchard-system
+MP=$G/configs/c.1/MaxPower
+set_mp() {
+    udc=$(cat $G/UDC); [ -n "$udc" ] || return 1
+    echo > $G/UDC; echo $1 > $MP; echo $udc > $G/UDC
+}
+while :; do
+    cap=$(cat /sys/class/power_supply/battery/capacity)
+    mp=$(cat $MP)
+    if [ "$cap" -ge "$HIGH" ] && [ "$mp" != "$CUT" ]; then set_mp $CUT
+    elif [ "$cap" -le "$LOW" ] && [ "$mp" = "$CUT" ]; then set_mp $FULL
+    fi
+    echo "$(date '+%F %T') battery $cap% $(cat /sys/class/power_supply/battery/status) $(($(cat /sys/class/power_supply/battery/current_now)/1000)) mA usb=$(cat $MP) mA" >> /var/log/chargectl.log
+    sleep $EVERY
+done

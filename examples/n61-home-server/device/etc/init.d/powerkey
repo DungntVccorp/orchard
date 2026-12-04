@@ -1,0 +1,6 @@
+#!/sbin/openrc-run
+description="Power button toggles the screen (display on/off)"
+command="/usr/local/sbin/powerkey"
+command_background=true
+pidfile="/run/powerkey.pid"
+depend() { after orchard-platform; }

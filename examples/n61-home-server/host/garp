@@ -1,0 +1,12 @@
+#!/usr/bin/python3
+# garp IP [IFACE]: announce that IP is at the MAC of IFACE (gratuitous ARP), so the LAN updates its caches.
+import socket, sys
+ip, ifc = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else "eth0")
+mac = bytes.fromhex(open(f"/sys/class/net/{ifc}/address").read().strip().replace(":", ""))
+a = socket.inet_aton(ip)
+for op in (1, 2):  # request and reply forms
+    pkt = b"\xff" * 6 + mac + b"\x08\x06" + b"\x00\x01\x08\x00\x06\x04" + bytes((0, op)) + mac + a + b"\xff" * 6 + a
+    s = socket.socket(socket.AF_PACKET, socket.SOCK_RAW)
+    s.bind((ifc, 0))
+    s.send(pkt)
+    s.close()

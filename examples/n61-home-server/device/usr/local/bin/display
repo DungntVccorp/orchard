@@ -1,0 +1,14 @@
+#!/bin/sh
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+[ "$1" = status ] || [ "$(id -u)" = 0 ] || exec doas "$0" "$@"
+# display on|off|status|PERCENT: screen backlight and panel. off saves the picture to /run/display.fb, on draws it back
+# (this system has no text console, and the panel comes back black after a blank).
+b=$(ls -d /sys/class/backlight/* | head -1); f=/sys/class/graphics/fb0/blank; max=$(cat $b/max_brightness)
+state=/run/display.level; mkdir -p /run
+case "$1" in
+off) cat $b/brightness > $state; cat /dev/fb0 > /run/display.fb 2>/dev/null; echo 0 > $b/brightness; echo 4 > $b/bl_power; echo 4 > $f 2>/dev/null; echo off;;
+on) echo 0 > $f 2>/dev/null; echo 0 > $b/bl_power; l=$(cat $state 2>/dev/null); [ "${l:-0}" -gt 0 ] || l=$((max*3/4)); echo $l > $b/brightness; [ -s /run/display.fb ] && cat /run/display.fb > /dev/fb0 2>/dev/null; echo on;;
+status) echo "brightness $(cat $b/brightness)/$max bl_power $(cat $b/bl_power)";;
+[0-9]*) [ "$1" -le 100 ] || exit 1; echo 0 > $b/bl_power; echo $((max*$1/100)) > $b/brightness; echo "$1%";;
+*) echo "usage: display on|off|status|0-100"; exit 1;;
+esac

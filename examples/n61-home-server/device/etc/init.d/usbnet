@@ -1,0 +1,11 @@
+#!/sbin/openrc-run
+description="LAN over USB through the host: 192.168.1.50 on usb0, default route via 172.16.42.2 (the host proxy-ARPs it)"
+LANIP=192.168.1.50
+command="/bin/sh"
+command_args="-c 'while :; do ip addr show usb0 | grep -q \"inet $LANIP/\" || ip addr add $LANIP/32 dev usb0 2>/dev/null; ip route show default | grep -q \"via 172.16.42.2 dev usb0.*src $LANIP\" || ip route replace default via 172.16.42.2 dev usb0 src $LANIP 2>/dev/null; sleep 10; done'"
+command_background=true
+pidfile="/run/usbnet.pid"
+depend() { after orchard-usb; }
+start_pre() {
+    printf 'nameserver 192.168.1.1\nnameserver 8.8.8.8\n' > /etc/resolv.conf
+}

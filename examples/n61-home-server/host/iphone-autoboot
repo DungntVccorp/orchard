@@ -1,0 +1,18 @@
+#!/bin/sh
+# iphone-autoboot: whenever the iPhone 6 shows up in DFU mode on this computer, start the Linux
+# installed on it (Orchard, the ibss route: the default palera1n route fails since iOS was removed).
+# Only DFU mode triggers it: a running iPhone, or one in Recovery, is left alone.
+# Service: systemctl status iphone-autoboot   Log: /var/log/iphone-autoboot.log
+LOG=/var/log/iphone-autoboot.log
+while :; do
+    if orchard wait dfu --timeout 3600 </dev/null >/dev/null 2>&1; then
+        echo "$(date "+%F %T") DFU seen, launching" >> $LOG
+        if orchard launch --ibss --wait 60 --log /var/log/iphone-autoboot.last.log </dev/null >> $LOG 2>&1; then
+            echo "$(date "+%F %T") launched" >> $LOG
+        else
+            echo "$(date "+%F %T") launch failed ($?), see iphone-autoboot.last.log" >> $LOG
+        fi
+        sleep 60
+    fi
+    sleep 5
+done

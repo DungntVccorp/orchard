@@ -1,0 +1,12 @@
+[Unit]
+Description=Start the iPhone 6 Linux (Orchard) whenever it is in DFU mode
+After=network-online.target
+
+[Service]
+Environment=HOME=/root
+ExecStart=/usr/local/sbin/iphone-autoboot
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

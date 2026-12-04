@@ -1,0 +1,13 @@
+#!/bin/sh
+# iPhone 6 (Orchard Linux) on USB: usb0 = 172.16.42.2, iPhone = 172.16.42.1 and LAN IP 192.168.1.50.
+# The host answers ARP for that address on eth0 (proxy ARP) and routes it to usb0, so the iPhone is on the LAN.
+# NAT for its 172.16.42.1 address as a fallback. By hand: /etc/NetworkManager/dispatcher.d/50-iphone-usb usb0 up
+[ "$1" = usb0 ] && [ "$2" = up ] || exit 0
+P=172.16.42.1 LANIP=192.168.1.50
+add() { t=$1; shift; c=$1; shift; iptables -t $t -C $c "$@" 2>/dev/null || iptables -t $t -I $c "$@"; }
+add nat POSTROUTING -s 172.16.42.0/30 -o eth0 -j MASQUERADE
+add filter FORWARD -i usb0 -j ACCEPT
+add filter FORWARD -o usb0 -j ACCEPT
+ip route replace $LANIP/32 via $P dev usb0
+ip neigh replace proxy $LANIP dev eth0
+/usr/local/sbin/garp $LANIP eth0
