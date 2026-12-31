@@ -8,7 +8,8 @@ start() {
     [ -e /sys/class/net/wlan0 ] || { eend 1 "no wlan0"; return 1; }
     ip link set wlan0 up
     [ -s /etc/wpa_supplicant/wpa_supplicant.conf ] || { eend 0 "no network saved: run wifi SSID"; return 0; }
-    wpa_supplicant -B -i wlan0 -c /etc/wpa_supplicant/wpa_supplicant.conf -P /run/wpa_supplicant.pid
+    # -C: the control socket statusd's Wi-Fi page talks to (here, not in the conf: the wifi command rewrites that)
+    wpa_supplicant -B -i wlan0 -c /etc/wpa_supplicant/wpa_supplicant.conf -C /run/wpa_supplicant -P /run/wpa_supplicant.pid
     iw dev wlan0 set power_save off
     udhcpc -i wlan0 -b -t 20 -p /run/udhcpc.wlan0.pid -s /usr/share/udhcpc/default.script >/dev/null 2>&1
     eend 0

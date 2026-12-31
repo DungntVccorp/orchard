@@ -7,7 +7,8 @@
 #
 # The packages come from Alpine's mirror when there is a network, else from ./apks/*.apk next to this
 # script (download them on another computer: doas wpa_supplicant iw htop and their dependencies).
-# statusd must be built first (statusd/README) and copied to ./statusd-aarch64.
+# statusd must be built first (README.md, "The screen") and copied to ./statusd-aarch64, with the four
+# typing tables of Ngó Sen in ./statusd-data/.
 # Undo: apk del doas wpa_supplicant iw htop; rm the files under device/ from /; rc-update add orchard-buttons default
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -43,7 +44,20 @@ ln -sf /usr/local/bin/wifi /usr/bin/wifi
 ln -sf /usr/local/bin/display /usr/bin/display
 if [ -f "$here/statusd-aarch64" ]; then
     install -m 755 "$here/statusd-aarch64" /usr/local/sbin/statusd
+    # Its pages: Inter for the text, JetBrains Mono and DejaVu for Claude Code's terminal, Ngó Sen's tables to type.
+    # Without the fonts only the status page is left, without its buttons.
+    apk add font-inter font-jetbrains-mono font-dejavu || echo "setup: no fonts, statusd shows the status page only" >&2
+    mkdir -p /usr/local/share/statusd /var/lib/statusd
+    cp /usr/share/fonts/dejavu/DejaVuSans.ttf /usr/local/share/statusd/ 2>/dev/null || true
+    cp "$here"/statusd-data/* /usr/local/share/statusd/ 2>/dev/null || echo "setup: no statusd-data, typing Vietnamese is left out" >&2
     rc-update add statusd default
+    # Speech to text for the Claude Code page: the program and its model (./statusd-asr, 43 MB).
+    if [ -f "$here/hear-aarch64" ]; then
+        install -m 755 "$here/hear-aarch64" /usr/local/bin/hear
+        mkdir -p /usr/local/share/statusd/asr
+        cp "$here"/statusd-asr/* /usr/local/share/statusd/asr/ 2>/dev/null || echo "setup: no statusd-asr, the microphone key will not work" >&2
+        apk add alsa-utils || true
+    fi
 else
     echo "setup: no statusd-aarch64 here, the status screen is left out" >&2
 fi

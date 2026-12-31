@@ -17,7 +17,7 @@ device/                      # copied to / on the iPhone
 ├── usr/local/sbin/powerkey   # the Power key toggles the screen
 ├── usr/local/sbin/chargectl  # battery between 40% and 80% through the USB current request
 └── etc/init.d/               # wifi, usbnet, powerkey, chargectl, statusd (OpenRC)
-statusd/                     # Rust: the status page, drawn straight into /dev/fb0
+statusd/                     # Rust: the status page, Wi-Fi settings, a keyboard and Claude Code, drawn into /dev/fb0
 host/                        # on the Linux computer the iPhone is plugged into
 ├── iphone-autoboot(.service) # orchard launch --ibss whenever the phone shows up in DFU mode
 ├── 50-iphone-usb             # NetworkManager hook: proxy ARP, routing, NAT for the phone
@@ -92,8 +92,42 @@ computer with the `aarch64-unknown-linux-musl` target:
 
 ```sh
 cd statusd && cargo build --release
-cp target/aarch64-unknown-linux-musl/release/statusd ../statusd-aarch64   # static, about 420 KB
+cp target/aarch64-unknown-linux-musl/release/statusd ../statusd-aarch64   # static, about 2.4 MB
+mkdir -p ../statusd-data                                                  # the typing tables, 14 MB
+cp ~/.cargo/git/checkouts/ngosen-*/644bd81/data/{diacritics.names,diacritics.timsen,english-common.txt,keep-words.txt} ../statusd-data/
 ```
+
+The screen is touched too. The pages come from this program's port to the VNPT Lotus S3
+(pmaports, `device/testing/lotuss3-statusd`) and are laid out for 720x1280; the 750x1334 panel shows
+them in its middle.
+
+- **The gear** opens the settings. *Wi-Fi* lists the networks around, joins one with the password
+  typed on the screen keyboard, and goes back to the network before when the new one does not work.
+  It talks to `wpa_supplicant`'s control socket, which the `wifi` service opens (`-C`). *Gõ thử tiếng
+  Việt* is a page to try the keyboard: Telex, with word suggestions (`statusd --type` does the same
+  with stdin).
+- **Claude Code** at the bottom opens the installed `claude` on a terminal with that keyboard, behind
+  a PIN that is asked again whenever the screen went off. statusd is root, but `claude` runs as the
+  user who installed it: statusd starts `/opt/work/start_claude.command`, which changes to the owner
+  of `/opt/work` and reads `CLAUDE_CODE_OAUTH_TOKEN` from `/opt/work/.env` (`STATUSD_CLAUDE` names
+  another program). That script is `start_claude.command` here: install Claude Code as that user,
+  then copy the script to `/opt/work`, owned by that user, with the token in `.env` (mode 600). That user has `doas` without a password, so the PIN is what protects the phone
+  from whoever holds it.
+
+- **The microphone key** on the Claude Code page turns Vietnamese speech into text in Claude's input,
+  on the phone itself: `statusd/hear/` records with `arecord` and recognizes with
+  [tinyasr](https://github.com/dkaraush/tinyasr) (Apache-2.0; `hear/get-tinyasr.sh` fetches its
+  source and, with a directory, its model, 43 MB). Recognizing works on the n61: 12 s of speech
+  from a file (`hear FILE`) took about 2 s. Recording does not yet: Linux has no sound card on this
+  phone, so the key says "Máy này chưa có micro" until `/proc/asound/pcm` lists a capture device.
+  Build it like statusd: `cd statusd/hear && sh get-tinyasr.sh ../../statusd-asr && cargo build --release`
+  (the directory gets the model), then copy `target/aarch64-unknown-linux-musl/release/hear` to
+  `../../hear-aarch64`.
+
+The keyboard types Vietnamese with the core of [Ngó Sen](https://github.com/ngosen/ngosen)
+(GPL-3.0-or-later), which makes statusd as a whole GPL-3.0-or-later. Its files: the fonts
+`font-inter`, `font-jetbrains-mono` and `font-dejavu`, the tables in `/usr/local/share/statusd`,
+and the PIN, zoom and learned words in `/var/lib/statusd`. `setup.sh` installs them.
 
 ## Starting again by itself
 
