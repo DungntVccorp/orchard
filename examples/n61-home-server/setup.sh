@@ -64,7 +64,11 @@ fi
 
 rc-update add powerkey default
 rc-update add chargectl default
-rc-update del orchard-buttons default || true   # the demo button service; powerkey takes the Power key
+rc-update del orchard-buttons default || true   # powerkey takes the Power key, with the display command statusd follows
+# Newer Minimal Alpine: the console's touch keyboard would draw over statusd, which has its own;
+# and iwd holds wlan0, which the wifi service and statusd's Wi-Fi page run with wpa_supplicant.
+rc-update del orchard-keyboard default 2>/dev/null || true
+[ -z "$wifi" ] || rc-update del iwd default 2>/dev/null || true
 if [ -n "$wifi" ]; then
     rc-update add wifi default                  # then: wifi SSID (asks for the password)
 else
